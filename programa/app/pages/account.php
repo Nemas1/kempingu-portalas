@@ -6,12 +6,7 @@
         class="card"
         action="<?= h(url('login')) ?>"
     >
-        <?= csrf() ?>
-        <input
-            type="hidden"
-            name="action"
-            value="login"
-        >
+        <?= form_fields('login') ?>
         <label>Prisijungimo vardas
             <input
                 name="prisijungimoVardas"
@@ -43,72 +38,11 @@
         class="card"
         action="<?= h(url('register')) ?>"
     >
-        <?= csrf() ?>
-        <input
-            type="hidden"
-            name="action"
-            value="register"
-        >
-        <label>Vardas
-            <input
-                name="vardas"
-                value="<?= field('vardas') ?>"
-                required
-                maxlength="80"
-                autocomplete="given-name"
-            >
-        </label>
-        <label>Pavardė
-            <input
-                name="pavarde"
-                value="<?= field('pavarde') ?>"
-                required
-                maxlength="80"
-                autocomplete="family-name"
-            >
-        </label>
-        <label>Prisijungimo vardas
-            <input
-                name="prisijungimoVardas"
-                value="<?= field('prisijungimoVardas') ?>"
-                required
-                minlength="3"
-                maxlength="50"
-                autocomplete="username"
-            >
-        </label>
-        <p class="muted small">Naudokite lotyniškas raides, skaitmenis, tašką, brūkšnelį arba
-            pabraukimą.</p>
-        <label>El. paštas
-            <input
-                type="email"
-                name="elPastas"
-                value="<?= field('elPastas') ?>"
-                required
-                maxlength="254"
-                autocomplete="email"
-            >
-        </label>
-        <label>Slaptažodis (bent 4 ženklai)
-            <input
-                type="password"
-                name="slaptazodis"
-                required
-                minlength="4"
-                maxlength="72"
-                autocomplete="new-password"
-            >
-        </label>
-        <label>Pakartokite slaptažodį
-            <input
-                type="password"
-                name="pakartojimas"
-                required
-                minlength="4"
-                maxlength="72"
-                autocomplete="new-password"
-            >
-        </label>
+        <?= form_fields('register') ?>
+        <?php
+        $isRegistration = true;
+        require __DIR__ . '/partials/account-fields.php';
+        ?>
         <button type="submit">Registruotis</button>
     </form>
 

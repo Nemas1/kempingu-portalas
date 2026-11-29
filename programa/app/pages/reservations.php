@@ -4,9 +4,7 @@ if (!empty($_GET['id'])) {
     $booking = booking_access(positive_id($_GET['id']), $account);
     $lines = booking_lines((int) $booking['id']);
     $state = booking_state($booking);
-    $canCancel =
-        in_array($state, ['laukiaPatvirtinimo', 'patvirtinta'], true) &&
-        $booking['pradziosData'] > date('Y-m-d');
+    $isCampAdmin = $account['role'] === 'kempingoAdministratorius';
     ?>
 
     <h1>Rezervacija #<?= (int) $booking['id'] ?></h1>
@@ -18,9 +16,13 @@ if (!empty($_GET['id'])) {
         <p><?= h($booking['pradziosData'] . ' – ' . $booking['pabaigosData']) ?></p>
         <p>Būsena: <strong><?= h(state_label($state)) ?></strong>
         </p>
+        <p>Maitinimas: <?= $booking['pageidaujaMaitinimo'] ? 'Pageidaujamas' : 'Nepageidaujamas' ?></p>
 
-        <?php if ($state === 'laukiaPatvirtinimo'): ?>
-            <p>Patvirtinkite iki <?= h(local_time($booking['patvirtinimoTerminas'])) ?>. Patvirtinimo nuoroda pateikta el. laiške.</p>
+        <?php if ($state === 'laukiaAdministratoriaus' && $isCampAdmin): ?>
+            <form method="post">
+                <?= form_fields('approve', ['id' => $booking['id']]) ?>
+                <button type="submit">Patvirtinti rezervaciją</button>
+            </form>
         <?php endif; ?>
 
         <table>
@@ -43,7 +45,7 @@ if (!empty($_GET['id'])) {
             </tbody>
         </table>
         <p>
-            <strong>Bendra suma: <?= h(euros(booking_total($booking, $lines))) ?></strong>
+            <strong>Paslaugų suma: <?= h(euros(booking_total($booking, $lines))) ?></strong>
         </p>
 
         <?php if ($booking['atsaukimoData']): ?>
@@ -51,41 +53,12 @@ if (!empty($_GET['id'])) {
             <p class="text"><?= h($booking['atsaukimoPriezastis']) ?></p>
         <?php endif; ?>
 
-        <?php if ($state === 'laukiaPatvirtinimo' && $account['role'] === 'klientas'): ?>
-
-            <form method="post">
-                <?= csrf() ?>
-                <input
-                    type="hidden"
-                    name="action"
-                    value="resend"
-                >
-                <input
-                    type="hidden"
-                    name="id"
-                    value="<?= (int) $booking['id'] ?>"
-                >
-                <button type="submit">Siųsti patvirtinimo laišką dar kartą</button>
-            </form>
-
-        <?php endif; ?>
-
-        <?php if ($canCancel): ?>
+        <?php if (can_cancel_booking($booking)): ?>
             <details>
                 <summary>Atšaukti rezervaciją</summary>
                 <p>Atšaukus rezervaciją, jos vietos bus atlaisvintos.</p>
                 <form method="post">
-                    <?= csrf() ?>
-                    <input
-                        type="hidden"
-                        name="action"
-                        value="cancel"
-                    >
-                    <input
-                        type="hidden"
-                        name="id"
-                        value="<?= (int) $booking['id'] ?>"
-                    >
+                    <?= form_fields('cancel', ['id' => $booking['id']]) ?>
                     <label>Atšaukimo priežastis<?= $account['role'] === 'klientas' ? ' (neprivaloma)' : '' ?>
                         <textarea
                             name="atsaukimoPriezastis"
@@ -122,17 +95,7 @@ if (!empty($_GET['id'])) {
 
         <?php else: ?>
             <form method="post" class="card">
-                <?= csrf() ?>
-                <input
-                    type="hidden"
-                    name="action"
-                    value="review"
-                >
-                <input
-                    type="hidden"
-                    name="id"
-                    value="<?= (int) $booking['id'] ?>"
-                >
+                <?= form_fields('review', ['id' => $booking['id']]) ?>
                 <label>Įvertinimas<select name="ivertinimas">
                         <?php for ($i = 5; $i >= 1; $i--): ?>
                             <option value="<?= $i ?>" <?= selected(input('ivertinimas', '5'), $i) ?>><?= $i ?> / 5</option>
@@ -178,6 +141,7 @@ $bookings = rows(
                     <th>Kempingas</th>
                     <th>Datos</th>
                     <th>Būsena</th>
+                    <th>Maitinimas</th>
                     <?php if ($account['role'] !== 'klientas'): ?>
                         <th>Klientas</th>
                     <?php endif; ?>
@@ -193,6 +157,7 @@ $bookings = rows(
                         <td><?= h($booking['pavadinimas']) ?></td>
                         <td><?= h($booking['pradziosData'] . ' – ' . $booking['pabaigosData']) ?></td>
                         <td><?= h(state_label(booking_state($booking))) ?></td>
+                        <td><?= $booking['pageidaujaMaitinimo'] ? 'Taip' : 'Ne' ?></td>
                         <?php if ($account['role'] !== 'klientas'): ?>
                             <td><?= h($booking['vardas'] . ' ' . $booking['pavarde']) ?></td>
                         <?php endif; ?>

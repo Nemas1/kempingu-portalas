@@ -1,0 +1,72 @@
+<?php
+require_role('portaloAdministratorius');
+$accounts = rows('SELECT * FROM naudotojai ORDER BY id');
+?>
+
+<h1>Naudotojų valdymas</h1>
+<p>Paskyros blokuojamos išsaugant jų istoriją. Prieš blokuodami kempingo administratorių perduokite
+    visus jo kempingus kitam administratoriui.</p>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Naudotojas</th>
+                <th>El. paštas</th>
+                <th>Rolė</th>
+                <th>Būsena</th>
+                <th>Veiksmas</th>
+            </tr>
+        </thead>
+        <tbody>
+
+            <?php foreach ($accounts as $item): ?>
+                <tr>
+                    <td><?= h($item['vardas'] . ' ' . $item['pavarde']) ?>
+                        <br>
+                        <small><?= h($item['prisijungimoVardas']) ?></small>
+                    </td>
+                    <td><?= h($item['elPastas']) ?></td>
+                    <td>
+                        <form method="post" class="user-role">
+                            <?= form_fields('userRole', ['id' => $item['id']]) ?>
+                            <select name="role" aria-label="Naudotojo rolė">
+                                <?php foreach (array_keys(USER_ROLES) as $role): ?>
+                                    <option
+                                        value="<?= h($role) ?>"
+                                        <?= selected($item['role'], $role) ?>
+                                    ><?= h(role_label($role)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit">Keisti rolę</button>
+                        </form>
+                    </td>
+                    <td><?= $item['busena'] === 'aktyvi' ? 'Aktyvi' : 'Blokuota' ?></td>
+                    <td>
+
+                        <?php if ((int) $item['id'] !== (int) $currentUser['id']): ?>
+                            <form method="post">
+                                <?= form_fields('userStatus', [
+                                    'id' => $item['id'],
+                                    'busena' => $item['busena'] === 'aktyvi' ? 'blokuota' : 'aktyvi',
+                                ]) ?>
+                                <button type="submit"><?= $item['busena'] === 'aktyvi' ? 'Blokuoti' : 'Aktyvinti' ?></button>
+                            </form>
+                        <?php else: ?>
+                            Jūsų paskyra
+                        <?php endif; ?>
+
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<form method="post" class="card">
+    <?= form_fields('createUser') ?>
+    <h2>Sukurti naudotoją ir priskirti rolę</h2>
+    <?php
+    $isRegistration = false;
+    require __DIR__ . '/partials/account-fields.php';
+    ?>
+    <button type="submit">Sukurti paskyrą</button>
+</form>

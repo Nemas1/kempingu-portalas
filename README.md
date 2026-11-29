@@ -6,10 +6,11 @@ Mokomasis PHP ir MySQL projektas. Paprasta svetainė lietuvių kalba, skirta kem
 
 - Kempingų paieška ir paslaugų rezervavimas pasirinktoms datoms.
 - Palapinių ir kemperių vietų, laužaviečių, vandens dviračių bei hamakų rezervavimas.
-- Rezervacijos patvirtinimas unikalia nuoroda el. laiške.
+- Kempingo administratoriaus patvirtinimas ir pranešimas klientui el. paštu.
+- Maitinimo pasirinkimas rezervuojant ir maisto tiekėjų patiekalų sąrašai su kainomis.
 - Kliento ir kempingo administratoriaus susirašinėjimas.
 - Atsiliepimai po apsilankymo ir kempingų reitingai.
-- Kliento, kempingo administratoriaus ir portalo administratoriaus aplinkos.
+- Kliento, kempingo administratoriaus, maisto tiekėjo ir portalo administratoriaus aplinkos.
 
 ## Paleidimas
 
@@ -60,9 +61,11 @@ Papildomos paskyros: `user2` ir `camp2`, slaptažodis `stud`. phpMyAdmin prisiju
 
 ## Rezervacijos patvirtinimas
 
-Prisijunkite kaip klientas, pasirinkite kempingą, datas ir paslaugas. Pateikę rezervaciją atverkite Mailpit, pasirinkite patvirtinimo laišką ir paspauskite jame esančią nuorodą. Atsidariusiame puslapyje patvirtinkite rezervaciją.
+Prisijunkite kaip klientas, pasirinkite kempingą, datas ir paslaugas. Pateikta rezervacija iš karto atsiranda to kempingo administratoriaus rezervacijų sąraše. Prisijunkite kaip administratorius, atverkite rezervaciją ir spauskite „Patvirtinti rezervaciją“. Klientas savo paskyroje matys galutinę būseną, o Mailpit gaus informacinį laišką. Administratorius mato jam priskirtų kempingų informaciją.
 
-Mailpit priima mūsų programos siunčiamus laiškus vietoje tikros pašto dėžutės. Į Gmail ar kitą išorinį paštą numatytoji konfigūracija laiškų nesiunčia. SMTP nustatymai keičiami `.env`, o laiško siuntimo kodas yra `send_confirmation()` funkcijoje faile [programa/app/actions.php](programa/app/actions.php).
+Maisto tiekėją rankiniu būdu sukuria portalo administratorius skiltyje „Naudotojai“. Pasirinkite rolę „Maisto tiekėjas“. Prisijungęs tiekėjas skiltyje „Mano patiekalai“ gali įvesti patiekalus ir jų kainas. Klientas rezervuodamas mato meniu ir nurodo, ar pageidauja maitinimo. Pageidavimas rodomas rezervacijoje.
+
+Mailpit priima mūsų programos siunčiamus laiškus vietoje tikros pašto dėžutės. Į Gmail ar kitą išorinį paštą numatytoji konfigūracija laiškų nesiunčia. SMTP nustatymai keičiami `.env`, o laiško siuntimo kodas yra `send_booking_approved()` funkcijoje faile [programa/app/mail.php](programa/app/mail.php).
 
 ## Projekto failai
 
@@ -70,6 +73,8 @@ Mailpit priima mūsų programos siunčiamus laiškus vietoje tikros pašto dėž
 | --- | --- |
 | [programa/app](programa/app) | PHP kodas ir CSS |
 | [programa/database/schema.sql](programa/database/schema.sql) | Duomenų bazės lentelių struktūra |
+| [programa/database/02-food-and-approval.sql](programa/database/02-food-and-approval.sql) | Maitinimo ir administratoriaus patvirtinimo DB pakeitimai |
+| [programa/database/03-admin-approval.sql](programa/database/03-admin-approval.sql) | Administratoriaus patvirtinimo eiga esamose ir naujose DB |
 | [programa/database/seed.php](programa/database/seed.php) | Pradiniai demonstraciniai duomenys |
 | [programa/docker](programa/docker) | PHP ir MySQL Dockerfile failai |
 | [programa/compose.yaml](programa/compose.yaml) | Keturių konteinerių nustatymai |
@@ -92,7 +97,7 @@ docker compose ps
 docker compose logs web
 ```
 
-Pirma komanda sustabdo projektą, antra vėl paleidžia, trečia parodo konteinerių būseną, ketvirta parodo svetainės žurnalą. MySQL įrašai lieka Docker tome `kempingu-portalas_db_data`. PHP ir CSS failų pakeitimai matomi atnaujinus puslapį. Pakeitus Dockerfile, vykdykite `docker compose up -d --build`.
+Pirma komanda sustabdo projektą, antra vėl paleidžia, trečia parodo konteinerių būseną, ketvirta parodo svetainės žurnalą. MySQL įrašai lieka Docker tome `kempingu-portalas_db_data`. PHP ir CSS failų pakeitimai matomi atnaujinus puslapį. Pakeitus Dockerfile ar atnaujinus projektą į šią versiją, vykdykite `docker compose up -d --build`.
 
 Svetainės pradžios puslapio autorius nustatomas `.env` eilutėje `APP_AUTHOR="Vardas Pavardė"`. Pakeitę šį nustatymą vykdykite `docker compose up -d web`.
 

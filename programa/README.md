@@ -16,30 +16,33 @@ Pradžios puslapyje rodomas projekto pavadinimas ir autorius. Savo vardą bei pa
 
 Duomenų bazės peržiūra per phpMyAdmin: http://localhost:8081. Prisijungimo vardas `stud`, slaptažodis `stud`. Kairėje pasirinkite duomenų bazę `kempingai`, tada lentelę ir skirtuką „Naršyti“. Tai ta pati portalo duomenų bazė.
 
-Laiškų dėžutė rezervacijos patvirtinimui: http://localhost:8025. Laiškai demonstravimui gaunami čia; į tikrą paštą siunčiama nurodžius savo SMTP nustatymus `.env` faile.
+Laiškų dėžutė pranešimui apie patvirtintą rezervaciją: http://localhost:8025. Laiškai demonstravimui gaunami čia; į tikrą paštą siunčiama nurodžius savo SMTP nustatymus `.env` faile.
 
 Portalo prisijungimai: `user` (klientas), `camp` (kempingo administratorius), `admin` (portalo administratorius). Visų slaptažodis: `stud`. Papildomos paskyros: `user2`, `camp2`. DB naudotojo `stud` ir DB administratoriaus `root` slaptažodis taip pat `stud`.
 
 Portalo administratorius naudotojų sąraše gali keisti paskyrų roles. Kempingus turinčio administratoriaus rolė keičiama tik perdavus jo kempingus kitam administratoriui; sistemoje turi likti aktyvus portalo administratorius.
 
-Programos failai sugrupuoti pagal paskirtį:
+Portalo administratorius skiltyje „Naudotojai“ rankiniu būdu sukuria maisto tiekėjo paskyrą, parinkdamas rolę „Maisto tiekėjas“. Tiekėjas skiltyje „Mano patiekalai“ tvarko savo sąrašą ir kainas. Klientas rezervuodamas nurodo, ar pageidauja maitinimo. Patiekalų kainos rodomos meniu, o rezervacijoje skaičiuojamos kempingo paslaugos.
 
-- `app/public/index.php` – puslapio parinkimas, meniu ir pranešimai.
-- `app/public/style.css` – paprastas puslapio stilius.
-- `app/config.php` – DB jungtis ir bendros funkcijos.
-- `app/actions.php` – formų veiksmai ir laiškų siuntimas.
-- `app/booking.php` – rezervavimo logika.
-- `app/pages/catalog.php` – kempingai ir rezervacijos patvirtinimas.
-- `app/pages/account.php` – prisijungimas ir registracija.
-- `app/pages/reservations.php` – rezervacijų peržiūra ir atsiliepimo forma.
-- `app/pages/messages.php` – susirašinėjimas.
-- `app/pages/admin.php` – kempingų ir portalo administravimas.
+Pateiktą rezervaciją jos peržiūros puslapyje patvirtina kempingo administratorius. Klientui tuomet išsiunčiamas informacinis laiškas. Administratorius mato tik jam priskirtus kempingus, jų rezervacijas ir žinutes. Kol laukiama administratoriaus patvirtinimo, pasirinktos vietos laikomos iki atvykimo dienos pabaigos.
 
-`database/schema.sql` aprašo DB lenteles. `database/seed.php` pirmą kartą sukuria demonstracinius duomenis.
+| Failas arba aplankas | Paskirtis |
+| --- | --- |
+| `app/public/index.php` | Užklausos apdorojimas, puslapio parinkimas ir meniu |
+| `app/pages/` | Puslapiai ir jų formos, pavadinti pagal paskirtį |
+| `app/actions.php` | Formos veiksmo nukreipimas į funkciją |
+| `app/actions/` | Paskyrų, kempingų, rezervacijų, žinučių, atsiliepimų ir maitinimo formų veiksmai |
+| `app/booking.php` | Vietų skaičiavimas, rezervacijos būsenos ir patvirtinimai |
+| `app/mail.php` | Pranešimas apie patvirtintą rezervaciją per PHPMailer |
+| `app/config.php` | Sesija, naudotojo teisės, formų laukai ir duomenų tikrinimas |
+| `app/database.php` | DB jungtis, SQL užklausos ir transakcijos |
+| `app/public/style.css` | Svetainės išvaizda |
 
-`docker/web.Dockerfile` paruošia PHP ir Apache aplinką. `docker/db.Dockerfile` prideda mūsų lentelių struktūrą prie oficialaus MySQL atvaizdo ir tikrina DB parengtį. Mailpit ir phpMyAdmin naudojami paruošti, todėl jiems atskirų Dockerfile nereikia. `compose.yaml` sujungia šiuos keturis komponentus, nustato prievadus ir duomenų saugojimą. Keičiami nustatymai ir slaptažodžiai laikomi `.env` faile.
+`database/schema.sql` aprašo pradines DB lenteles. `database/02-food-and-approval.sql` prideda maitinimą. `database/03-admin-approval.sql` nustato administratoriaus patvirtinimą ir perkelia senas dar galiojančias užklausas į jo rezervacijų sąrašą. `database/seed.php` paleidžiant pritaiko trūkstamus atnaujinimus. Tuščiame tome jis sukuria demonstracinius duomenis.
 
-Pakeitus Dockerfile ar DB struktūros failą, atvaizdus reikia perrinkti su `docker compose up -d --build`. Lentelių kūrimo SQL vykdomas tik tuščioje DB; esamų įrašų perrinkimas nepanaikina.
+`docker/web.Dockerfile` paruošia PHP ir Apache. `docker/db.Dockerfile` papildo oficialų MySQL atvaizdą SQL failais ir tikrina DB parengtį. `compose.yaml` sujungia juos su Mailpit ir phpMyAdmin. Vietinius nustatymus galima keisti `.env` faile.
+
+Diegiant šios versijos pakeitimus, vykdykite `docker compose up -d --build`. Esamos rezervacijos ir naudotojai išsaugomi tame pačiame MySQL tome.
 
 Į Linux Mint VM perkelkite šį aplanką ir vykdykite tą pačią komandą. Jei portalą atversite iš kito kompiuterio, `.env` faile pakeiskite `APP_URL` į `http://VM_IP:8080`, kad el. laiškuose būtų tinkamos nuorodos. `APP_AUTHOR` pakeiskite į savo vardą ir pavardę. Pirmam paleidimui reikalingas internetas atvaizdams atsisiųsti.
 

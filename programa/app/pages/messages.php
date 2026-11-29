@@ -11,17 +11,7 @@ if (!empty($_GET['new'])) {
 
     <h1>Naujas pokalbis: <?= h($camp['pavadinimas']) ?></h1>
     <form method="post" class="card">
-        <?= csrf() ?>
-        <input
-            type="hidden"
-            name="action"
-            value="thread"
-        >
-        <input
-            type="hidden"
-            name="campId"
-            value="<?= $campId ?>"
-        >
+        <?= form_fields('thread', ['campId' => $campId]) ?>
         <label>Tema
             <input
                 name="tema"
@@ -73,17 +63,7 @@ if (!empty($_GET['id'])) {
     <?php endforeach; ?>
 
     <form method="post" class="card">
-        <?= csrf() ?>
-        <input
-            type="hidden"
-            name="action"
-            value="message"
-        >
-        <input
-            type="hidden"
-            name="id"
-            value="<?= (int) $thread['id'] ?>"
-        >
+        <?= form_fields('message', ['id' => $thread['id']]) ?>
         <label>Atsakymas
             <textarea
                 name="tekstas"

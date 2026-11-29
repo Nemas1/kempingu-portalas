@@ -1,20 +1,20 @@
 <?php
 require dirname(__DIR__) . '/config.php';
+require dirname(__DIR__) . '/booking.php';
 require dirname(__DIR__) . '/actions.php';
 
 $pages = [
-    'home' => ['Kempingai', 'catalog'],
-    'camp' => ['Kempingo informacija', 'catalog'],
-    'confirm' => ['Rezervacijos patvirtinimas', 'catalog'],
-    'confirmed' => ['Patvirtinimas', 'catalog'],
+    'home' => ['Kempingai', 'home'],
+    'camp' => ['Kempingo informacija', 'camp'],
     'login' => ['Prisijungimas', 'account'],
     'register' => ['Registracija', 'account'],
     'reservations' => ['Rezervacijos', 'reservations'],
     'messages' => ['Žinutės', 'messages'],
-    'manage' => ['Mano kempingai', 'admin'],
-    'users' => ['Naudotojai', 'admin'],
-    'camps' => ['Kempingų valdymas', 'admin'],
-    'moderation' => ['Atsiliepimų priežiūra', 'admin']
+    'manage' => ['Mano kempingai', 'manage'],
+    'users' => ['Naudotojai', 'users'],
+    'camps' => ['Kempingų valdymas', 'camps'],
+    'food' => ['Mano patiekalai', 'food'],
+    'moderation' => ['Atsiliepimų priežiūra', 'moderation']
 ];
 $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
 if (!isset($pages[$page])) {
@@ -46,6 +46,17 @@ try {
     }
 }
 $currentUser ??= null;
+$menu = match ($currentUser['role'] ?? null) {
+    'klientas' => ['reservations' => 'Rezervacijos', 'messages' => 'Žinutės'],
+    'kempingoAdministratorius' => [
+        'reservations' => 'Rezervacijos', 'messages' => 'Žinutės', 'manage' => 'Mano kempingai'
+    ],
+    'maistoTiekejas' => ['food' => 'Mano patiekalai'],
+    'portaloAdministratorius' => [
+        'users' => 'Naudotojai', 'camps' => 'Kempingų valdymas', 'moderation' => 'Atsiliepimai'
+    ],
+    default => ['login' => 'Prisijungti', 'register' => 'Registruotis']
+};
 ?>
 
 <!doctype html>
@@ -65,46 +76,16 @@ $currentUser ??= null;
                 <nav aria-label="Pagrindinis meniu">
                     <a href="<?= h(url()) ?>">Kempingai</a>
 
+                    <?php foreach ($menu as $route => $label): ?>
+                        <a href="<?= h(url($route)) ?>"><?= h($label) ?></a>
+                    <?php endforeach; ?>
+
                     <?php if ($currentUser): ?>
-
-                        <?php if (in_array($currentUser['role'], ['klientas', 'kempingoAdministratorius'], true)): ?>
-
-                            <a href="<?= h(url('reservations')) ?>">Rezervacijos</a>
-                            <a href="<?= h(url('messages')) ?>">Žinutės</a>
-
-                        <?php endif; ?>
-
-                        <?php if ($currentUser['role'] === 'kempingoAdministratorius'): ?>
-                            <a href="<?= h(url('manage')) ?>">Mano kempingai</a>
-                        <?php endif; ?>
-
-                        <?php if ($currentUser['role'] === 'portaloAdministratorius'): ?>
-
-                            <a href="<?= h(url('users')) ?>">Naudotojai</a>
-                            <a href="<?= h(url('camps')) ?>">Kempingų valdymas</a>
-                            <a href="<?= h(url('moderation')) ?>">Atsiliepimai</a>
-
-                        <?php endif; ?>
-
-                        <form
-                            method="post"
-                            class="inline"
-                            action="<?= h(url()) ?>"
-                        >
-                            <?= csrf() ?>
-                            <input
-                                type="hidden"
-                                name="action"
-                                value="logout"
-                            >
+                        <form method="post" class="inline" action="<?= h(url()) ?>">
+                            <?= form_fields('logout') ?>
                             <button type="submit">Atsijungti</button>
                         </form>
-
-                    <?php else: ?>
-                        <a href="<?= h(url('login')) ?>">Prisijungti</a>
-                        <a href="<?= h(url('register')) ?>">Registruotis</a>
                     <?php endif; ?>
-
                 </nav>
             </div>
         </header>

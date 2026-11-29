@@ -1,12 +1,33 @@
 <?php
 require dirname(__DIR__) . '/app/config.php';
 
+function apply_database_update($file)
+{
+    $sql = file_get_contents(__DIR__ . '/' . $file);
+    if ($sql === false) {
+        throw new RuntimeException('Nepavyko perskaityti DB atnaujinimo: ' . $file);
+    }
+    foreach (explode(';', $sql) as $statement) {
+        if (trim($statement) !== '') {
+            db()->exec($statement);
+        }
+    }
+}
+
+// Esamiems MySQL tomams paleidžiant pritaikomi tik trūkstami pakeitimai.
+if (!one("SHOW COLUMNS FROM rezervacijos LIKE 'pageidaujaMaitinimo'")) {
+    apply_database_update('02-food-and-approval.sql');
+}
+$status = one("SHOW COLUMNS FROM rezervacijos LIKE 'busena'");
+if ($status['Default'] !== 'laukiaAdministratoriaus') {
+    apply_database_update('03-admin-approval.sql');
+}
+
 if ((int) query('SELECT COUNT(*) FROM naudotojai')->fetchColumn() > 0) {
     echo "Duomenys jau yra; pradiniai įrašai pakartotinai nekuriami.\n";
     exit();
 }
-db()->beginTransaction();
-try {
+transaction(function () {
     $password = password_hash('stud', PASSWORD_DEFAULT);
     foreach (
         [
@@ -89,8 +110,8 @@ try {
     ) {
         query(
             "INSERT INTO rezervacijos
-             (klientoId,kempingoId,pradziosData,pabaigosData,busena,patvirtinimoTerminas) VALUES
-             (?,?,?,?,'patvirtinta',UTC_TIMESTAMP())",
+             (klientoId,kempingoId,pradziosData,pabaigosData,busena) VALUES
+             (?,?,?,?,'patvirtinta')",
             [
                 $client,
                 $camp,
@@ -129,9 +150,6 @@ try {
         $threadId,
         'Sveiki! Taip, lauksime jūsų iki 20 valandos.'
     ]);
-    db()->commit();
-    echo "Pradiniai naudotojai, kempingai ir demonstraciniai duomenys sukurti.\n";
-} catch (Throwable $error) {
-    db()->rollBack();
-    throw $error;
-}
+});
+
+echo "Pradiniai naudotojai, kempingai ir demonstraciniai duomenys sukurti.\n";

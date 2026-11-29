@@ -1,5 +1,7 @@
 <?php
 
+require __DIR__ . '/database.php';
+
 date_default_timezone_set('Europe/Vilnius');
 if (PHP_SAPI !== 'cli') {
     session_set_cookie_params([
@@ -18,38 +20,6 @@ if (PHP_SAPI !== 'cli') {
     );
 }
 
-function db()
-{
-    static $connection;
-    if (!$connection) {
-        $connection = new PDO(
-            'mysql:host=' .
-                (getenv('DB_HOST') ?: 'db') .
-                ';dbname=' .
-                (getenv('DB_NAME') ?: 'kempingai') .
-                ';charset=utf8mb4',
-            getenv('DB_USER') ?: 'stud',
-            getenv('DB_PASSWORD') ?: 'stud',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false
-            ]
-        );
-        $connection->exec("SET time_zone = '+00:00'");
-        // Laukus užrakto reikia matyti kito kliento ką tik pateiktą rezervaciją.
-        $connection->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
-    }
-    return $connection;
-}
-
-function query($sql, $params = [])
-{
-    $statement = db()->prepare($sql);
-    $statement->execute($params);
-    return $statement;
-}
-
 function error_message($error)
 {
     if ($error instanceof PDOException) {
@@ -63,16 +33,6 @@ function error_message($error)
     error_log((string) $error);
     http_response_code(500);
     return 'Įvyko sistemos klaida. Bandykite dar kartą.';
-}
-
-function one($sql, $params = [])
-{
-    return query($sql, $params)->fetch() ?: null;
-}
-
-function rows($sql, $params = [])
-{
-    return query($sql, $params)->fetchAll();
 }
 
 function h($value)
@@ -123,10 +83,15 @@ function flash($text)
     $_SESSION['flash'] = $text;
 }
 
-function csrf()
+function form_fields($action, $hidden = [])
 {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-    return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
+    $values = ['csrf' => $_SESSION['csrf'], 'action' => $action] + $hidden;
+    $fields = [];
+    foreach ($values as $name => $value) {
+        $fields[] = '<input type="hidden" name="' . h($name) . '" value="' . h($value) . '">';
+    }
+    return implode("\n", $fields);
 }
 
 function check_csrf()
@@ -205,34 +170,16 @@ function valid_password($password, $repeat)
     }
 }
 
+const USER_ROLES = [
+    'klientas' => 'Klientas',
+    'kempingoAdministratorius' => 'Kempingo administratorius',
+    'maistoTiekejas' => 'Maisto tiekėjas',
+    'portaloAdministratorius' => 'Portalo administratorius'
+];
+
 function role_label($role)
 {
-    return [
-        'klientas' => 'Klientas',
-        'kempingoAdministratorius' => 'Kempingo administratorius',
-        'portaloAdministratorius' => 'Portalo administratorius'
-    ][$role] ?? $role;
-}
-
-function booking_state($booking)
-{
-    if (
-        $booking['busena'] === 'laukiaPatvirtinimo' &&
-        $booking['patvirtinimoTerminas'] <= gmdate('Y-m-d H:i:s')
-    ) {
-        return 'nepatvirtintaLaiku';
-    }
-    return $booking['busena'];
-}
-
-function state_label($state)
-{
-    return [
-        'laukiaPatvirtinimo' => 'Laukia patvirtinimo',
-        'patvirtinta' => 'Patvirtinta',
-        'nepatvirtintaLaiku' => 'Nepatvirtinta laiku',
-        'atsaukta' => 'Atšaukta'
-    ][$state] ?? $state;
+    return USER_ROLES[$role] ?? $role;
 }
 
 function local_time($utc)
@@ -271,6 +218,19 @@ function parse_price($value)
     return decimal_price(cents($value));
 }
 
+function can_access_camp_record($record, $account)
+{
+    if (!$record) {
+        return false;
+    }
+    $ownerId = match ($account['role']) {
+        'klientas' => $record['klientoId'],
+        'kempingoAdministratorius' => $record['administratoriausId'],
+        default => null
+    };
+    return $ownerId !== null && (int) $ownerId === (int) $account['id'];
+}
+
 function owned_camp($id, $user, $lock = false)
 {
     $camp = one('SELECT * FROM kempingai WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
@@ -284,68 +244,3 @@ function owned_camp($id, $user, $lock = false)
     }
     return $camp;
 }
-
-function conversation($id, $user)
-{
-    $thread = one(
-        'SELECT p.*, k.pavadinimas, k.administratoriausId FROM pokalbiai p JOIN kempingai k ON
-         k.id=p.kempingoId WHERE p.id=?',
-        [$id]
-    );
-    if (
-        !$thread ||
-        !(
-            ($user['role'] === 'klientas' && (int) $thread['klientoId'] === (int) $user['id']) ||
-            ($user['role'] === 'kempingoAdministratorius' &&
-                (int) $thread['administratoriausId'] === (int) $user['id'])
-        )
-    ) {
-        http_response_code(403);
-        throw new RuntimeException('Šio pokalbio peržiūrėti negalite.');
-    }
-    return $thread;
-}
-
-function booking_access($id, $user)
-{
-    $booking = one(
-        'SELECT r.*, k.administratoriausId, k.pavadinimas FROM rezervacijos r JOIN kempingai k ON
-         k.id=r.kempingoId WHERE r.id=?',
-        [$id]
-    );
-    if (
-        !$booking ||
-        !(
-            ($user['role'] === 'klientas' && (int) $booking['klientoId'] === (int) $user['id']) ||
-            ($user['role'] === 'kempingoAdministratorius' &&
-                (int) $booking['administratoriausId'] === (int) $user['id'])
-        )
-    ) {
-        http_response_code(403);
-        throw new RuntimeException('Šios rezervacijos peržiūrėti negalite.');
-    }
-    return $booking;
-}
-
-function booking_lines($id)
-{
-    return rows(
-        'SELECT e.*, p.pavadinimas FROM rezervacijos_eilutes e JOIN paslaugos p ON
-         p.id=e.paslaugosId WHERE e.rezervacijosId=? ORDER BY e.id',
-        [$id]
-    );
-}
-
-function booking_total($booking, $lines)
-{
-    $days = (int) new DateTimeImmutable($booking['pradziosData'])->diff(
-        new DateTimeImmutable($booking['pabaigosData'])
-    )->days;
-    $sum = 0;
-    foreach ($lines as $line) {
-        $sum += $days * (int) $line['kiekis'] * cents($line['parosKaina']);
-    }
-    return $sum;
-}
-
-require __DIR__ . '/booking.php';
