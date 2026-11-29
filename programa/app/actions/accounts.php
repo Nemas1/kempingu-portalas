@@ -99,6 +99,9 @@ function change_user_role()
         if (!$target) {
             throw new RuntimeException('Naudotojas nerastas.');
         }
+        if ($target['role'] === 'maistoTiekejas') {
+            throw new RuntimeException('Maisto tiekėjo rolės keisti negalima.');
+        }
         if ($role !== $target['role']) {
             require_no_assigned_camps($id);
         }

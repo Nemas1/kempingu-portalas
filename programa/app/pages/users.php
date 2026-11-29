@@ -27,18 +27,22 @@ $accounts = rows('SELECT * FROM naudotojai ORDER BY id');
                     </td>
                     <td><?= h($item['elPastas']) ?></td>
                     <td>
-                        <form method="post" class="user-role">
-                            <?= form_fields('userRole', ['id' => $item['id']]) ?>
-                            <select name="role" aria-label="Naudotojo rolė">
-                                <?php foreach (array_keys(USER_ROLES) as $role): ?>
-                                    <option
-                                        value="<?= h($role) ?>"
-                                        <?= selected($item['role'], $role) ?>
-                                    ><?= h(role_label($role)) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="submit">Keisti rolę</button>
-                        </form>
+                        <?php if ($item['role'] === 'maistoTiekejas'): ?>
+                            <?= h(role_label($item['role'])) ?>
+                        <?php else: ?>
+                            <form method="post" class="user-role">
+                                <?= form_fields('userRole', ['id' => $item['id']]) ?>
+                                <select name="role" aria-label="Naudotojo rolė">
+                                    <?php foreach (array_keys(USER_ROLES) as $role): ?>
+                                        <option
+                                            value="<?= h($role) ?>"
+                                            <?= selected($item['role'], $role) ?>
+                                        ><?= h(role_label($role)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button type="submit">Keisti rolę</button>
+                            </form>
+                        <?php endif; ?>
                     </td>
                     <td><?= $item['busena'] === 'aktyvi' ? 'Aktyvi' : 'Blokuota' ?></td>
                     <td>
