@@ -7,6 +7,15 @@ $myCamps = rows('SELECT * FROM kempingai WHERE administratoriausId=? ORDER BY pa
 
 <h1>Mano kempingai</h1>
 
+<?php /* ?>
+<form method="get" action="/index.php">
+    <input type="hidden" name="page" value="messages">
+    <button type="submit">Go home</button>
+</form>
+
+<a href="<?= h(url('home')) ?>"><button>Go home</button></a>
+<?php */ ?>
+
 <?php if (!$myCamps): ?>
     <p>Jums dar nepriskirta kempingų. Kreipkitės į portalo administratorių.</p>
 <?php
@@ -25,6 +34,21 @@ $campId = isset($_GET['id']) ? positive_id($_GET['id']) : (int) $myCamps[0]['id'
 $camp = owned_camp($campId, $account);
 $types = rows('SELECT * FROM paslaugu_tipai ORDER BY id');
 $services = rows('SELECT * FROM paslaugos WHERE kempingoId=? ORDER BY id', [$campId]);
+
+/*
+$sort = $_GET['sort'] ?? '';
+if (!in_array($sort, ['name', 'price'], true)) {
+    $sort = '';
+}
+
+$orderBy = match ($sort) {
+    'name' => ' ORDER BY pavadinimas',
+    'price' => ' ORDER BY parosKaina',
+    default => ' ORDER BY id',
+};
+
+$services = rows('SELECT * FROM paslaugos WHERE kempingoId=?' . $orderBy, [$campId]);
+*/
 $edit = null;
 if (!empty($_GET['service'])) {
     $edit = one('SELECT * FROM paslaugos WHERE id=? AND kempingoId=?', [
@@ -54,6 +78,22 @@ $servicePost = input('action') === 'saveService';
     </form>
 </details>
 <h2>Paslaugos</h2>
+
+<?php /* ?>
+<form method="get" class="card">
+    <input type="hidden" name="page" value="manage">
+    <input type="hidden" name="id" value="<?= h($campId) ?>">
+    <label>Rikiavimas
+        <select name="sort">
+            <option value=""<?= selected($sort, '') ?>>Be rikiavimo</option>
+            <option value="name"<?= selected($sort, 'name') ?>>Pagal vardą</option>
+            <option value="price"<?= selected($sort, 'price') ?>>Pagal kaina</option>
+        </select>
+    </label>
+    <button type="submit">Rikiuoti</button>
+</form>
+<?php */ ?>
+
 <p>
     <a href="<?= h(url('manage', ['id' => $campId])) ?>">Pridėti naują paslaugą</a> · <a href="<?= h(url('reservations')) ?>">Peržiūrėti
         rezervacijas</a>

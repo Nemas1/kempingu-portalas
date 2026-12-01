@@ -1,11 +1,39 @@
 <?php
 require_role('portaloAdministratorius');
 $accounts = rows('SELECT * FROM naudotojai ORDER BY id');
+
+/*
+$sort = $_GET['sort'] ?? '';
+if (!in_array($sort, ['name', 'username'], true)) {
+    $sort = '';
+}
+
+$orderBy = match ($sort) {
+    'name' => ' ORDER BY vardas, pavarde, id',
+    'username' => ' ORDER BY prisijungimoVardas',
+    default => '',
+};
+
+$accounts = rows('SELECT * FROM naudotojai' . $orderBy);
+*/
 ?>
 
 <h1>Naudotojų valdymas</h1>
 <p>Paskyros blokuojamos išsaugant jų istoriją. Prieš blokuodami kempingo administratorių perduokite
     visus jo kempingus kitam administratoriui.</p>
+<?php /* ?>
+<form method="get" class="card">
+    <input type="hidden" name="page" value="users">
+    <label>Rikiavimas
+        <select name="sort">
+            <option value=""<?= selected($sort, '') ?>>Be rikiavimo</option>
+            <option value="name"<?= selected($sort, 'name') ?>>Pagal vardą</option>
+            <option value="username"<?= selected($sort, 'username') ?>>Pagal prisijungimo vardą</option>
+        </select>
+    </label>
+    <button type="submit">Rikiuoti</button>
+</form>
+<?php */ ?>
 <div class="table-wrap">
     <table>
         <thead>

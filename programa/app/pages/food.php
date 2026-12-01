@@ -1,11 +1,39 @@
 <?php
 $account = require_role('maistoTiekejas');
 $dishes = rows('SELECT * FROM patiekalai WHERE tiekejoId=? ORDER BY pavadinimas', [$account['id']]);
+
+/*
+$visibility = $_GET['aktyvus'] ?? '';
+if (!in_array($visibility, ['0', '1'], true)) {
+    $visibility = '';
+}
+$sql = 'SELECT * FROM patiekalai WHERE tiekejoId=?';
+$params = [$account['id']];
+if ($visibility !== '') {
+    $sql .= ' AND aktyvus=?';
+    $params[] = (int) $visibility;
+}
+$dishes = rows($sql . ' ORDER BY pavadinimas', $params);
+*/
 $edit = isset($_GET['id']) ? owned_dish(positive_id($_GET['id']), $account['id']) : null;
 $posted = input('action') === 'saveDish';
 ?>
 
 <h1>Mano patiekalai</h1>
+
+<?php /* ?>
+<form method="get" class="card">
+    <input type="hidden" name="page" value="food">
+    <label>Rodomi patiekalai
+        <select name="aktyvus">
+            <option value=""<?= selected($visibility, '') ?>>Visi patiekalai</option>
+            <option value="1"<?= selected($visibility, '1') ?>>Rodomi meniu</option>
+            <option value="0"<?= selected($visibility, '0') ?>>Nerodomi meniu</option>
+        </select>
+    </label>
+    <button type="submit">Filtruoti</button>
+</form>
+<?php */ ?>
 
 <?php if (!$dishes): ?>
     <p>Patiekalų sąrašas tuščias.</p>
